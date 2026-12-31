@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wisecow-nginx
+data:
+  default.conf: |
+    # Wisecow handles one request at a time, so nginx shares each answer for 2s
+    proxy_cache_path /tmp/cache keys_zone=cow:1m;
+    server {
+      listen 8443 ssl;
+      ssl_certificate     /etc/nginx/tls/tls.crt;
+      ssl_certificate_key /etc/nginx/tls/tls.key;
+      ssl_protocols TLSv1.2 TLSv1.3;
+      location / {
+        proxy_pass http://127.0.0.1:4499;
+        proxy_cache cow;
+        proxy_cache_valid 200 2s;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout updating;
+      }
+    }
